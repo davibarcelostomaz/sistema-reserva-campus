@@ -113,6 +113,9 @@
         <a href="{% url 'reservas_pendentes' %}" class="botao-gerenciar">
             Gerenciar reservas
         </a>
+        <a href="{% url 'listar_bloqueios' %}" class="botao-gerenciar">
+            Horários bloqueados
+        </a>
     {% endif %}
 
     <form method="post" action="{% url 'logout' %}">

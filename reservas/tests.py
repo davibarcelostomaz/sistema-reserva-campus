@@ -2,10 +2,12 @@ from datetime import date, timedelta, time
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+from django.urls import reverse
 
 from espacos.models import Espaco
 from .forms import SolicitacaoReservaForm
-from .models import Reserva
+from .models import BloqueioHorario, Reserva
+from .views import situacao_do_horario
 
 
 class SolicitacaoReservaFormTests(TestCase):
@@ -202,3 +204,188 @@ class AnaliseECancelamentoTests(TestCase):
         self.client.force_login(self.aluno)
         resposta = self.client.post(f'/reservas/{reserva.id}/cancelar/')
         self.assertEqual(resposta.status_code, 404)
+
+
+class BloqueioHorarioTests(TestCase):
+    """Horários bloqueados por administradores e destaque no calendário."""
+
+    def setUp(self):
+        Usuario = get_user_model()
+        self.admin = Usuario.objects.create_user(
+            username='admin_teste', password='senha_teste_123',
+            perfil='ADMINISTRADOR',
+        )
+        self.aluno = Usuario.objects.create_user(
+            username='aluno_calendario', password='senha_teste_123',
+        )
+        self.espaco = Espaco.objects.create(
+            nome='Sala de Teste', tipo='Sala', capacidade=20,
+            localizacao='Bloco B',
+        )
+        dia = date.today() + timedelta(days=14)
+        self.segunda = dia - timedelta(days=dia.weekday())
+
+    def bloquear(self, inicio=8, fim=12, data=None):
+        return BloqueioHorario.objects.create(
+            espaco=self.espaco, data=data or self.segunda,
+            hora_inicio=time(inicio, 0), hora_fim=time(fim, 0),
+            motivo='Manutenção dos computadores', criado_por=self.admin,
+        )
+
+    def reservar(self, status, inicio, fim, data=None):
+        return Reserva.objects.create(
+            usuario=self.aluno, espaco=self.espaco, data=data or self.segunda,
+            hora_inicio=time(inicio, 0), hora_fim=time(fim, 0), status=status,
+        )
+
+    def calendario(self, semana=None):
+        self.client.force_login(self.aluno)
+        return self.client.get(
+            reverse('reservas_do_espaco', args=[self.espaco.id]),
+            {'semana': (semana or self.segunda).isoformat()},
+        )
+
+    # --- Regras de classificação -------------------------------------
+
+    def test_regras_de_situacao(self):
+        aprovada = Reserva(status=Reserva.Status.APROVADA)
+        pendente = Reserva(status=Reserva.Status.PENDENTE)
+        bloqueio = BloqueioHorario()
+
+        self.assertEqual(situacao_do_horario([], []), 'livre')
+        self.assertEqual(situacao_do_horario([pendente], []), 'pendente')
+        self.assertEqual(situacao_do_horario([aprovada], []), 'ocupado')
+        self.assertEqual(
+            situacao_do_horario([pendente, aprovada], []), 'ocupado'
+        )
+        self.assertEqual(situacao_do_horario([aprovada], [bloqueio]), 'bloqueado')
+
+    # --- Calendário ---------------------------------------------------
+
+    def test_calendario_destaca_cada_situacao(self):
+        self.bloquear(8, 10)
+        self.reservar(Reserva.Status.APROVADA, 14, 15)
+        self.reservar(Reserva.Status.PENDENTE, 16, 17)
+        self.reservar(Reserva.Status.CANCELADA, 18, 19)
+
+        resposta = self.calendario()
+        cal = resposta.context['calendario']
+        segunda = lambda hora: cal[hora]['celulas'][0]['situacao']
+
+        self.assertEqual(segunda(8), 'bloqueado')
+        self.assertEqual(segunda(9), 'bloqueado')
+        self.assertEqual(segunda(10), 'livre')
+        self.assertEqual(segunda(14), 'ocupado')
+        self.assertEqual(segunda(16), 'pendente')
+        self.assertEqual(segunda(18), 'livre')  # cancelada libera
+        self.assertEqual(cal[8]['celulas'][1]['situacao'], 'livre')  # terça
+        self.assertContains(resposta, 'Manutenção dos computadores')
+
+    def test_horario_passado_nao_e_bloqueado(self):
+        semana_passada = date.today() - timedelta(days=7)
+        cal = self.calendario(semana_passada).context['calendario']
+
+        celulas = [c for linha in cal for c in linha['celulas']]
+        self.assertTrue(all(c['situacao'] == 'livre' for c in celulas))
+        self.assertTrue(all(c['passado'] for c in celulas))
+
+    # --- Reservas em horário bloqueado --------------------------------
+
+    def test_nao_permite_reservar_horario_bloqueado(self):
+        self.bloquear(8, 12)
+        form = SolicitacaoReservaForm(data={
+            'espaco': self.espaco.id, 'data': self.segunda.isoformat(),
+            'hora_inicio': '11:00', 'hora_fim': '13:00',
+        })
+
+        self.assertFalse(form.is_valid())
+        self.assertIn('bloqueado', str(form.errors))
+
+    def test_permite_reservar_logo_apos_o_bloqueio(self):
+        self.bloquear(8, 12)
+        form = SolicitacaoReservaForm(data={
+            'espaco': self.espaco.id, 'data': self.segunda.isoformat(),
+            'hora_inicio': '12:00', 'hora_fim': '13:00',
+        })
+
+        self.assertTrue(form.is_valid(), form.errors)
+
+    # --- Telas de bloqueio (somente administradores) -------------------
+
+    def dados_bloqueio(self, **extra):
+        dados = {
+            'espaco': self.espaco.id, 'data': self.segunda.isoformat(),
+            'hora_inicio': '08:00', 'hora_fim': '12:00',
+            'motivo': 'Manutenção',
+        }
+        dados.update(extra)
+        return dados
+
+    def test_administrador_bloqueia_horario(self):
+        self.client.force_login(self.admin)
+        resposta = self.client.post(
+            reverse('bloquear_horario'), self.dados_bloqueio()
+        )
+
+        self.assertRedirects(resposta, reverse('listar_bloqueios'))
+        bloqueio = BloqueioHorario.objects.get()
+        self.assertEqual(bloqueio.criado_por, self.admin)
+
+    def test_aviso_quando_bloqueio_coincide_com_reserva(self):
+        self.reservar(Reserva.Status.APROVADA, 9, 10)
+        self.client.force_login(self.admin)
+        resposta = self.client.post(
+            reverse('bloquear_horario'), self.dados_bloqueio(), follow=True
+        )
+
+        self.assertContains(resposta, '1 reserva(s)')
+
+    def test_nao_bloqueia_data_passada_nem_horario_invertido(self):
+        ontem = (date.today() - timedelta(days=1)).isoformat()
+        self.client.force_login(self.admin)
+
+        self.client.post(reverse('bloquear_horario'), self.dados_bloqueio(data=ontem))
+        self.client.post(
+            reverse('bloquear_horario'),
+            self.dados_bloqueio(hora_inicio='12:00', hora_fim='08:00'),
+        )
+
+        self.assertFalse(BloqueioHorario.objects.exists())
+
+    def test_nao_permite_bloqueios_sobrepostos(self):
+        self.bloquear(8, 12)
+        self.client.force_login(self.admin)
+        self.client.post(
+            reverse('bloquear_horario'),
+            self.dados_bloqueio(hora_inicio='11:00', hora_fim='14:00'),
+        )
+
+        self.assertEqual(BloqueioHorario.objects.count(), 1)
+
+    def test_administrador_remove_bloqueio(self):
+        bloqueio = self.bloquear()
+        self.client.force_login(self.admin)
+        self.client.post(reverse('remover_bloqueio', args=[bloqueio.id]))
+
+        self.assertFalse(BloqueioHorario.objects.exists())
+
+    def test_aluno_nao_gerencia_bloqueios(self):
+        bloqueio = self.bloquear()
+        self.client.force_login(self.aluno)
+
+        self.assertEqual(
+            self.client.get(reverse('listar_bloqueios')).status_code, 403
+        )
+        self.assertEqual(
+            self.client.post(
+                reverse('bloquear_horario'), self.dados_bloqueio()
+            ).status_code,
+            403,
+        )
+        self.assertEqual(
+            self.client.post(
+                reverse('remover_bloqueio', args=[bloqueio.id])
+            ).status_code,
+            403,
+        )
+        self.assertTrue(BloqueioHorario.objects.exists())

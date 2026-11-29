@@ -10,6 +10,12 @@ urlpatterns = [
 
     path('espaco/<int:espaco_id>/semana/', views.reservas_do_espaco, name='reservas_do_espaco'),
 
+    path('bloqueios/', views.listar_bloqueios, name='listar_bloqueios'),
+
+    path('bloqueios/novo/', views.bloquear_horario, name='bloquear_horario'),
+
+    path('bloqueios/<int:id>/remover/', views.remover_bloqueio, name='remover_bloqueio'),
+
     path('<int:id>/aprovar/', views.aprovar_reserva, name='aprovar_reserva'),
 
     path('<int:id>/recusar/', views.recusar_reserva, name='recusar_reserva'),
