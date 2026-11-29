@@ -1,10 +1,9 @@
-
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Reservas Semanais - Reserva Campus</title>
+    <title>Calendário Semanal - Reserva Campus</title>
 
     <style>
         * {
@@ -17,15 +16,23 @@
             margin: 0;
             padding: 40px 20px;
             color: #333;
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
         }
 
         .container {
-            max-width: 900px;
+            max-width: 1400px;
             margin: auto;
             background: white;
             padding: 30px;
             border-radius: 12px;
             box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+            width: 100%;
+            max-height: 100%;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
         }
 
         h1 {
@@ -37,6 +44,7 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
+            flex-wrap: wrap;
             gap: 10px;
             margin: 25px 0;
         }
@@ -53,27 +61,65 @@
             background: #192b55;
         }
 
-        .reserva {
+        .calendario-container {
+            min-height: 0;
+            overflow: auto;
+            flex: 1;
+        }
+
+        .calendario {
+            width: 100%;
+            min-width: 1000px;
+            border-collapse: collapse;
+            table-layout: fixed;
+        }
+
+        .calendario th,
+        .calendario td {
             border: 1px solid #ddd;
-            border-radius: 8px;
-            padding: 16px;
-            margin-bottom: 12px;
-        }
-
-        .pendente {
-            color: #b7791f;
-            font-weight: bold;
-        }
-
-        .aprovada {
-            color: #27834a;
-            font-weight: bold;
-        }
-
-        .vazio {
-            color: #777;
+            padding: 10px;
             text-align: center;
-            padding: 25px;
+        }
+
+        .calendario thead th {
+            background: #263b70;
+            color: white;
+            position: sticky;
+            top: 0;
+            z-index: 1;
+        }
+
+        .calendario th:first-child {
+            width: 125px;
+        }
+
+        .calendario tbody th {
+            background: #f3f4f6;
+            font-size: 14px;
+        }
+
+        .calendario td {
+            height: 35px;
+            padding: 4px;
+            vertical-align: top;
+        }
+
+        .reserva {
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            padding: 8px;
+            margin-bottom: 4px;
+            font-size: 13px;
+            overflow-wrap: anywhere;
+        }
+
+        .reserva:last-child {
+            margin-bottom: 0;
+        }
+
+        .reserva span {
+            display: block;
+            margin-top: 4px;
         }
 
         .voltar {
@@ -88,7 +134,7 @@
 
 <div class="container">
 
-    <h1>Reservas Semanais</h1>
+    <h1>Calendário Semanal</h1>
 
     <h3>{{ espaco.nome }}</h3>
 
@@ -112,42 +158,59 @@
 
     </div>
 
-    <h3>Reservas do espaço</h3>
+    <div class="calendario-container">
 
-    {% for reserva in reservas %}
+        <table class="calendario">
 
-        <div class="reserva">
+            <thead>
+                <tr>
+                    <th scope="col">Horário</th>
 
-            <p><strong>Usuário:</strong> {{ reserva.usuario.username }}</p>
+                    {% for dia in dias %}
+                        <th scope="col">
+                            {{ dia|date:"l"|capfirst }}
+                            <br>
+                            {{ dia|date:"d/m" }}
+                        </th>
+                    {% endfor %}
+                </tr>
+            </thead>
 
-            <p><strong>Data:</strong> {{ reserva.data|date:"d/m/Y" }}</p>
+            <tbody>
+                {% for linha in calendario %}
+                    <tr>
+                        <th scope="row">
+                            {{ linha.horario }}
+                        </th>
 
-            <p>
-                <strong>Horário:</strong>
-                {{ reserva.hora_inicio|time:"H:i" }}
-                até
-                {{ reserva.hora_fim|time:"H:i" }}
-            </p>
+                        {% for celula in linha.celulas %}
+                            <td>
+                                {% for reserva in celula.reservas %}
+                                    <div class="reserva">
+                                        <strong>
+                                            {{ reserva.hora_inicio|time:"H:i" }}
+                                            -
+                                            {{ reserva.hora_fim|time:"H:i" }}
+                                        </strong>
 
-            <p>
-                <strong>Status:</strong>
+                                        <span>
+                                            {{ reserva.usuario.username }}
+                                        </span>
 
-                {% if reserva.status == 'APROVADA' %}
-                    <span class="aprovada">Aprovada</span>
-                {% else %}
-                    <span class="pendente">Pendente</span>
-                {% endif %}
-            </p>
+                                        <span>
+                                            {{ reserva.get_status_display }}
+                                        </span>
+                                    </div>
+                                {% endfor %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+                {% endfor %}
+            </tbody>
 
-        </div>
+        </table>
 
-    {% empty %}
-
-        <div class="vazio">
-            Nenhuma reserva pendente ou aprovada nesta semana.
-        </div>
-
-    {% endfor %}
+    </div>
 
     <a class="voltar" href="{% url 'listar_espacos' %}">
         ← Voltar para espaços
