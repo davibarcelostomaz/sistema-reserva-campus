@@ -122,6 +122,105 @@
             margin-top: 4px;
         }
 
+        /* Situação de cada horário */
+        .calendario td.livre {
+            background: #ecfdf3;
+        }
+
+        .calendario td.ocupado {
+            background: #fde8e8;
+        }
+
+        .calendario td.pendente {
+            background: #fff7e0;
+        }
+
+        .calendario td.bloqueado {
+            background: repeating-linear-gradient(
+                45deg,
+                #e5e7eb,
+                #e5e7eb 6px,
+                #d1d5db 6px,
+                #d1d5db 12px
+            );
+            cursor: not-allowed;
+        }
+
+        /* Horários que já passaram ficam esmaecidos */
+        .calendario td.passado {
+            opacity: 0.5;
+        }
+
+        .bloqueio {
+            background: #374151;
+            color: #fff;
+            border-radius: 6px;
+            padding: 8px;
+            margin-bottom: 4px;
+            font-size: 13px;
+            overflow-wrap: anywhere;
+        }
+
+        .bloqueio span {
+            display: block;
+            margin-top: 4px;
+        }
+
+        .voltar {
+            margin-right: 20px;
+        }
+
+        .reserva.aprovada {
+            background: #fff;
+            border-color: #e57373;
+            border-left: 4px solid #c62828;
+        }
+
+        .reserva.pendente {
+            background: #fff;
+            border: 1px dashed #d4a017;
+            border-left: 4px solid #d4a017;
+        }
+
+        .legenda {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 18px;
+            margin: 0 0 15px;
+            padding: 0;
+            list-style: none;
+            font-size: 14px;
+        }
+
+        .legenda li {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .legenda .amostra {
+            width: 18px;
+            height: 18px;
+            border: 1px solid #bbb;
+            border-radius: 4px;
+        }
+
+        .amostra.livre { background: #ecfdf3; }
+        .amostra.ocupado { background: #fde8e8; border-left: 4px solid #c62828; }
+        .amostra.pendente { background: #fff7e0; border: 1px dashed #d4a017; border-left: 4px solid #d4a017; }
+        .amostra.bloqueado {
+            background: repeating-linear-gradient(45deg, #e5e7eb, #e5e7eb 3px, #d1d5db 3px, #d1d5db 6px);
+        }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+        }
+
         .voltar {
             display: inline-block;
             margin-top: 20px;
@@ -158,6 +257,14 @@
 
     </div>
 
+    <ul class="legenda" aria-label="Legenda">
+        <li><span class="amostra livre"></span> Livre</li>
+        <li><span class="amostra ocupado"></span> Ocupado</li>
+        <li><span class="amostra pendente"></span> Ocupado (pendente)</li>
+        <li><span class="amostra bloqueado"></span> Bloqueado pela administração</li>
+        <li><span class="amostra livre" style="opacity:.5"></span> Horário passado</li>
+    </ul>
+
     <div class="calendario-container">
 
         <table class="calendario">
@@ -184,9 +291,21 @@
                         </th>
 
                         {% for celula in linha.celulas %}
-                            <td>
+                            <td class="{{ celula.situacao }}{% if celula.passado %} passado{% endif %}"
+                                title="{{ celula.rotulo }}{% for bloqueio in celula.bloqueios %} - {{ bloqueio.motivo }}{% endfor %}">
+                                <span class="sr-only">{{ celula.rotulo }}</span>
+                                {% for bloqueio in celula.bloqueios %}
+                                    <div class="bloqueio">
+                                        <strong>
+                                            🔒 {{ bloqueio.hora_inicio|time:"H:i" }}
+                                            -
+                                            {{ bloqueio.hora_fim|time:"H:i" }}
+                                        </strong>
+                                        <span>{{ bloqueio.motivo }}</span>
+                                    </div>
+                                {% endfor %}
                                 {% for reserva in celula.reservas %}
-                                    <div class="reserva">
+                                    <div class="reserva {{ reserva.status|lower }}">
                                         <strong>
                                             {{ reserva.hora_inicio|time:"H:i" }}
                                             -
@@ -215,6 +334,12 @@
     <a class="voltar" href="{% url 'listar_espacos' %}">
         ← Voltar para espaços
     </a>
+
+    {% if user.perfil == 'ADMINISTRADOR' %}
+        <a class="voltar" href="{% url 'bloquear_horario' %}?espaco={{ espaco.id }}">
+            🔒 Bloquear horário neste espaço
+        </a>
+    {% endif %}
 
 </div>
 

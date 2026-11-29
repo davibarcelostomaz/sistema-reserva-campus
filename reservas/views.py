@@ -2,12 +2,13 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import NoReverseMatch, reverse
+from django.utils import timezone
 
-from datetime import date, time, timedelta
+from datetime import date, datetime, time, timedelta
 from espacos.models import Espaco
 
-from .forms import SolicitacaoReservaForm
-from .models import Reserva
+from .forms import BloqueioHorarioForm, SolicitacaoReservaForm
+from .models import BloqueioHorario, Reserva
 from usuarios.views import perfis_permitidos
 
 
@@ -145,6 +146,48 @@ def recusar_reserva(request, id):
     return redirect('reservas_pendentes')
 
 
+# Situações possíveis de um horário no calendário semanal.
+LIVRE = 'livre'
+OCUPADO = 'ocupado'
+PENDENTE = 'pendente'
+BLOQUEADO = 'bloqueado'
+
+ROTULOS_SITUACAO = {
+    LIVRE: 'Livre',
+    OCUPADO: 'Ocupado',
+    PENDENTE: 'Ocupado (pendente)',
+    BLOQUEADO: 'Bloqueado',
+}
+
+
+def _sobrepoe(item, inicio_intervalo, fim_intervalo):
+    """Indica se reserva/bloqueio ocupa parte do intervalo de uma hora."""
+    return (
+        item.hora_fim > inicio_intervalo
+        and (fim_intervalo is None or item.hora_inicio < fim_intervalo)
+    )
+
+
+def situacao_do_horario(reservas, bloqueios):
+    """Classifica um intervalo do calendário.
+
+    - bloqueado: um administrador bloqueou o horário (tem prioridade);
+    - ocupado: existe reserva aprovada no intervalo;
+    - pendente: só existem reservas pendentes no intervalo;
+    - livre: nenhum dos casos acima.
+    """
+    if bloqueios:
+        return BLOQUEADO
+
+    if any(r.status == Reserva.Status.APROVADA for r in reservas):
+        return OCUPADO
+
+    if reservas:
+        return PENDENTE
+
+    return LIVRE
+
+
 @login_required
 def reservas_do_espaco(request, espaco_id):
     espaco = get_object_or_404(Espaco, id=espaco_id)
@@ -156,9 +199,9 @@ def reservas_do_espaco(request, espaco_id):
         try:
             data_referencia = date.fromisoformat(data_referencia)
         except ValueError:
-            data_referencia = date.today()
+            data_referencia = timezone.localdate()
     else:
-        data_referencia = date.today()
+        data_referencia = timezone.localdate()
 
     # Descobre o início e o fim da semana
     inicio_semana = data_referencia - timedelta(
@@ -187,7 +230,14 @@ def reservas_do_espaco(request, espaco_id):
     ]
 
     reservas_semana = list(reservas)
+    bloqueios_semana = list(BloqueioHorario.objects.filter(
+        espaco=espaco,
+        data__range=[inicio_semana, fim_semana],
+    ))
     calendario = []
+
+    # Horário local atual, sem fuso, para esmaecer horários que já passaram.
+    agora = timezone.localtime().replace(tzinfo=None)
 
     for hora in range(24):
         inicio_intervalo = time(hora, 0)
@@ -202,16 +252,26 @@ def reservas_do_espaco(request, espaco_id):
             reservas_intervalo = [
                 reserva for reserva in reservas_semana
                 if reserva.data == dia
-                and reserva.hora_fim > inicio_intervalo
-                and (
-                    fim_intervalo is None
-                    or reserva.hora_inicio < fim_intervalo
-                )
+                and _sobrepoe(reserva, inicio_intervalo, fim_intervalo)
             ]
+            bloqueios_intervalo = [
+                bloqueio for bloqueio in bloqueios_semana
+                if bloqueio.data == dia
+                and _sobrepoe(bloqueio, inicio_intervalo, fim_intervalo)
+            ]
+
+            situacao = situacao_do_horario(
+                reservas_intervalo, bloqueios_intervalo
+            )
+            fim_celula = datetime.combine(dia, time(hora)) + timedelta(hours=1)
 
             linha['celulas'].append({
                 'data': dia,
                 'reservas': reservas_intervalo,
+                'bloqueios': bloqueios_intervalo,
+                'situacao': situacao,
+                'rotulo': ROTULOS_SITUACAO[situacao],
+                'passado': fim_celula <= agora,
             })
 
         calendario.append(linha)
@@ -226,3 +286,58 @@ def reservas_do_espaco(request, espaco_id):
         'dias': dias,
         'calendario': calendario,
     })
+
+
+
+@perfis_permitidos('ADMINISTRADOR')
+def listar_bloqueios(request):
+    """Lista os bloqueios de hoje em diante."""
+    bloqueios = BloqueioHorario.objects.filter(
+        data__gte=timezone.localdate()
+    ).select_related('espaco', 'criado_por')
+
+    return render(request, 'reservas/bloqueios.html', {
+        'bloqueios': bloqueios,
+    })
+
+
+@perfis_permitidos('ADMINISTRADOR')
+def bloquear_horario(request):
+    """Administrador bloqueia um horário de um espaço."""
+    if request.method == 'POST':
+        form = BloqueioHorarioForm(request.POST)
+
+        if form.is_valid():
+            bloqueio = form.save(commit=False)
+            bloqueio.criado_por = request.user
+            bloqueio.save()
+
+            messages.success(request, 'Horário bloqueado com sucesso!')
+
+            afetadas = bloqueio.reservas_afetadas().count()
+
+            if afetadas:
+                messages.warning(
+                    request,
+                    f'Atenção: {afetadas} reserva(s) já existente(s) '
+                    'coincide(m) com este bloqueio. Avise os solicitantes '
+                    'ou recuse/cancele essas reservas.'
+                )
+
+            return redirect('listar_bloqueios')
+    else:
+        form = BloqueioHorarioForm(initial={
+            'espaco': request.GET.get('espaco'),
+        })
+
+    return render(request, 'reservas/bloquear.html', {'form': form})
+
+
+@perfis_permitidos('ADMINISTRADOR')
+def remover_bloqueio(request, id):
+    if request.method == 'POST':
+        bloqueio = get_object_or_404(BloqueioHorario, id=id)
+        bloqueio.delete()
+        messages.success(request, 'Bloqueio removido. O horário está liberado.')
+
+    return redirect('listar_bloqueios')
