@@ -3,7 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import NoReverseMatch, reverse
 
-from datetime import date, timedelta
+from datetime import date, time, timedelta
 from espacos.models import Espaco
 
 from .forms import SolicitacaoReservaForm
@@ -180,6 +180,41 @@ def reservas_do_espaco(request, espaco_id):
     # Calcula as semanas anterior e próxima
     semana_anterior = inicio_semana - timedelta(days=7)
     proxima_semana = inicio_semana + timedelta(days=7)
+    # SCRUM-41: estrutura do calendário semanal.
+    dias = [
+        inicio_semana + timedelta(days=i)
+        for i in range(7)
+    ]
+
+    reservas_semana = list(reservas)
+    calendario = []
+
+    for hora in range(24):
+        inicio_intervalo = time(hora, 0)
+        fim_intervalo = time(hora + 1, 0) if hora < 23 else None
+
+        linha = {
+            'horario': f'{hora:02d}:00',
+            'celulas': [],
+        }
+
+        for dia in dias:
+            reservas_intervalo = [
+                reserva for reserva in reservas_semana
+                if reserva.data == dia
+                and reserva.hora_fim > inicio_intervalo
+                and (
+                    fim_intervalo is None
+                    or reserva.hora_inicio < fim_intervalo
+                )
+            ]
+
+            linha['celulas'].append({
+                'data': dia,
+                'reservas': reservas_intervalo,
+            })
+
+        calendario.append(linha)
 
     return render(request, 'reservas/semana_espaco.html', {
         'espaco': espaco,
@@ -188,4 +223,6 @@ def reservas_do_espaco(request, espaco_id):
         'fim_semana': fim_semana,
         'semana_anterior': semana_anterior,
         'proxima_semana': proxima_semana,
+        'dias': dias,
+        'calendario': calendario,
     })
