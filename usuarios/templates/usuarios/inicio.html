@@ -158,6 +158,32 @@
             color: #6b7280;
         }
 
+        .rodape-notificacao {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .botao-lida {
+            padding: 5px 10px;
+            background: white;
+            color: #2563eb;
+            border: 1px solid #2563eb;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .botao-lida:hover {
+            background: #eff6ff;
+        }
+
+        .form-todas-lidas {
+            margin-top: 12px;
+            text-align: right;
+        }
+
         /* Responsividade */
         @media (max-width: 500px) {
             .container {
@@ -209,11 +235,29 @@
                 <div class="notificacao">
                     <p>{{ notificacao.mensagem }}</p>
 
-                    <small>
-                        {{ notificacao.data|date:"d/m/Y H:i" }}
-                    </small>
+                    <div class="rodape-notificacao">
+                        <small>
+                            {{ notificacao.data|date:"d/m/Y H:i" }}
+                        </small>
+
+                        <form method="post" action="{% url 'marcar_notificacao_lida' notificacao.id %}">
+                            {% csrf_token %}
+                            <button type="submit" class="botao-lida">
+                                Marcar como lida
+                            </button>
+                        </form>
+                    </div>
                 </div>
             {% endfor %}
+
+            {% if quantidade_notificacoes > 1 %}
+                <form method="post" action="{% url 'marcar_todas_notificacoes_lidas' %}" class="form-todas-lidas">
+                    {% csrf_token %}
+                    <button type="submit" class="botao-lida">
+                        Marcar todas como lidas
+                    </button>
+                </form>
+            {% endif %}
         {% else %}
             <p>Você não possui notificações não lidas.</p>
         {% endif %}

@@ -37,6 +37,28 @@ def _notificar_solicitante(reserva):
 
 
 @login_required
+def marcar_notificacao_lida(request, id):
+    """Marca uma notificação do próprio usuário como lida."""
+    if request.method == 'POST':
+        Notificacao.objects.filter(
+            id=id, usuario=request.user
+        ).update(lida=True)
+
+    return redirect('inicio')
+
+
+@login_required
+def marcar_todas_notificacoes_lidas(request):
+    """Marca todas as notificações do usuário como lidas."""
+    if request.method == 'POST':
+        Notificacao.objects.filter(
+            usuario=request.user, lida=False
+        ).update(lida=True)
+
+    return redirect('inicio')
+
+
+@login_required
 def cancelar_reserva(request, id):
     """SCRUM-35: o próprio usuário cancela uma reserva pendente ou aprovada."""
     reserva = get_object_or_404(Reserva, id=id, usuario=request.user)
@@ -136,6 +158,29 @@ def aprovar_reserva(request, id):
         id=id,
         status=Reserva.Status.PENDENTE
     )
+
+    # Não aprova reserva cujo horário foi bloqueado depois da solicitação.
+    bloqueio = BloqueioHorario.objects.no_intervalo(
+        reserva.espaco, reserva.data, reserva.hora_inicio, reserva.hora_fim
+    ).first()
+
+    if bloqueio:
+        messages.error(
+            request,
+            'Não é possível aprovar: o horário está bloqueado '
+            f'({bloqueio.hora_inicio:%H:%M} às {bloqueio.hora_fim:%H:%M}'
+            f' - {bloqueio.motivo}). Recuse a reserva.'
+        )
+        return redirect('reservas_pendentes')
+
+    # Não aprova reserva cujo horário já começou.
+    inicio = datetime.combine(reserva.data, reserva.hora_inicio)
+    if inicio <= timezone.localtime().replace(tzinfo=None):
+        messages.error(
+            request,
+            'Não é possível aprovar: o horário desta reserva já passou.'
+        )
+        return redirect('reservas_pendentes')
 
     reserva.status = Reserva.Status.APROVADA
     reserva.save()

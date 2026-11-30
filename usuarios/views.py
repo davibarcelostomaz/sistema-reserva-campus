@@ -37,14 +37,6 @@ def cadastro(request):
     )
 
 
-@login_required
-def inicio(request):
-    return render(
-        request,
-        'usuarios/inicio.html'
-    )
-
-
 def perfis_permitidos(*perfis):
     def decorator(view_func):
         @wraps(view_func)
