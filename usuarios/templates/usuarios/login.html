@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
@@ -6,6 +7,10 @@
     <title>Login - Reserva Campus</title>
 
     <style>
+        * {
+            box-sizing: border-box;
+        }
+
         body {
             font-family: Arial, sans-serif;
             background: #f3f4f6;
@@ -14,11 +19,13 @@
             align-items: center;
             min-height: 100vh;
             margin: 0;
+            padding: 25px 15px;
+            color: #1f2937;
         }
 
         .container {
             background: white;
-            padding: 32px;
+            padding: 30px;
             border-radius: 10px;
             width: 100%;
             max-width: 420px;
@@ -28,32 +35,46 @@
         h1 {
             text-align: center;
             color: #1f2937;
+            margin-top: 0;
+            margin-bottom: 25px;
         }
 
         label {
             display: block;
             margin-top: 15px;
-            margin-bottom: 5px;
+            margin-bottom: 8px;
             font-weight: bold;
+            color: #374151;
         }
 
         input {
-            box-sizing: border-box;
             width: 100%;
-            padding: 10px;
-            border: 1px solid #ccc;
+            padding: 12px;
+            border: 1px solid #000;
             border-radius: 5px;
+            font-family: Arial, sans-serif;
+            font-size: 14px;
+            background: white;
+        }
+
+        input:focus {
+            outline: 2px solid #2563eb;
+            border-color: #2563eb;
         }
 
         button {
             width: 100%;
-            margin-top: 20px;
-            padding: 12px;
+            min-height: 42px;
+            margin-top: 25px;
+            padding: 10px 20px;
             background: #2563eb;
             color: white;
-            border: none;
+            border: 1px solid #000;
             border-radius: 5px;
             cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            font-family: Arial, sans-serif;
         }
 
         button:hover {
@@ -62,18 +83,40 @@
 
         .erro {
             color: #dc2626;
-            font-size: 14px;
+            font-size: 13px;
+            margin-top: 0;
+            margin-bottom: 15px;
         }
 
         .rodape {
             text-align: center;
-            margin-top: 20px;
+            margin-top: 25px;
+            color: #4b5563;
+            font-size: 14px;
+        }
+
+        .rodape a {
+            color: #2563eb;
+            font-weight: bold;
+            text-decoration: none;
+        }
+
+        .rodape a:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 500px) {
+            .container {
+                padding: 22px;
+            }
         }
     </style>
 </head>
 
 <body>
+
     <div class="container">
+
         <h1>Entrar no sistema</h1>
 
         {% if form.errors %}
@@ -102,6 +145,8 @@
             Ainda não possui uma conta?
             <a href="{% url 'cadastro' %}">Cadastre-se</a>
         </div>
+
     </div>
+
 </body>
 </html>

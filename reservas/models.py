@@ -95,3 +95,24 @@ class BloqueioHorario(models.Model):
 
     def __str__(self):
         return f"{self.espaco} bloqueado ({self.data} {self.hora_inicio:%H:%M}-{self.hora_fim:%H:%M})"
+
+
+class Notificacao(models.Model):
+    """Notificação enviada a um usuário do sistema."""
+
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='notificacoes',
+    )
+    mensagem = models.TextField()
+    lida = models.BooleanField(default=False)
+    data = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'Notificação'
+        verbose_name_plural = 'Notificações'
+        ordering = ['-data']
+
+    def __str__(self):
+        return f"{self.usuario} - {self.mensagem[:50]}"

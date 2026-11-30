@@ -1,10 +1,16 @@
+
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Início - Reserva Campus</title>
+
     <style>
+        * {
+            box-sizing: border-box;
+        }
+
         body {
             font-family: Arial, sans-serif;
             background: #f3f4f6;
@@ -25,28 +31,44 @@
             color: #1f2937;
         }
 
-        button {
-            padding: 12px 20px;
-            background: #dc2626;
-            color: white;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
+        /* Mensagens do sistema */
+        .mensagem {
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            background-color: #d1fae5;
+            color: #065f46;
         }
 
-        button:hover {
-            background: #b91c1c;
+        /* Botões de navegação */
+        .botoes-navegacao {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            grid-auto-rows: 55px;
+            gap: 12px;
+            margin: 25px 0 12px;
+        }
+
+        .botao-reservas,
+        .botao-gerenciar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 55px;
+            padding: 8px;
+            color: white;
+            text-decoration: none;
+            border: 1px solid #000;
+            border-radius: 5px;
+            font-weight: bold;
+            font-size: 16px;
+            text-align: center;
+            line-height: 1.2;
         }
 
         .botao-reservas {
-            display: inline-block;
-            padding: 12px 20px;
             background: #2563eb;
-            color: white;
-            text-decoration: none;
-            border-radius: 5px;
-            margin-bottom: 15px;
-            font-weight: bold;
         }
 
         .botao-reservas:hover {
@@ -54,36 +76,108 @@
         }
 
         .botao-gerenciar {
-            display: inline-block;
-            padding: 12px 20px;
             background: #16a34a;
-            color: white;
-            text-decoration: none;
-            border-radius: 5px;
-            margin-bottom: 15px;
-            font-weight: bold;
         }
 
         .botao-gerenciar:hover {
             background: #15803d;
         }
+
+        /* Remove o contorno azul dos botões */
+        .botao-reservas:focus,
+        .botao-gerenciar:focus {
+            outline: none;
+        }
+
+        /* Botão sair */
+        .form-sair {
+            margin-top: 0;
+        }
+
+        .botao-sair {
+            width: 100%;
+            min-height: 48px;
+            padding: 10px;
+            background: #dc2626;
+            color: white;
+            border: 1px solid #000;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .botao-sair:hover {
+            background: #b91c1c;
+        }
+
+        .botao-sair:focus {
+            outline: none;
+        }
+
+        /* Área de notificações */
+        .notificacoes {
+            margin-top: 25px;
+            margin-bottom: 25px;
+            padding: 20px;
+            background: #f9fafb;
+            border: 1px solid #000;
+            border-radius: 8px;
+        }
+
+        .titulo-notificacoes {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #1f2937;
+        }
+
+        .contador-notificacoes {
+            background: #dc2626;
+            color: white;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 14px;
+            border: 1px solid #000;
+        }
+
+        .notificacao {
+            background: white;
+            border: 1px solid #000;
+            border-left: 4px solid #2563eb;
+            padding: 12px;
+            margin-top: 10px;
+            border-radius: 5px;
+        }
+
+        .notificacao p {
+            margin: 0 0 8px;
+        }
+
+        .notificacao small {
+            color: #6b7280;
+        }
+
+        /* Responsividade */
+        @media (max-width: 500px) {
+            .container {
+                padding: 20px;
+            }
+        }
     </style>
 </head>
+
 <body>
 <div class="container">
+
     {% if messages %}
         {% for message in messages %}
-            <div style="
-            padding: 15px;
-            margin-bottom: 20px;
-            border-radius: 8px;
-            background-color: #d1fae5;
-            color: #065f46;
-        ">
+            <div class="mensagem">
                 {{ message }}
             </div>
         {% endfor %}
     {% endif %}
+
     <h1>Bem-vindo ao Reserva Campus!</h1>
 
     <p>
@@ -100,28 +194,72 @@
 
     <p>Você está autenticado no sistema.</p>
 
-    <a href="{% url 'minhas_reservas' %}" class="botao-reservas">
-        Minhas reservas
-    </a>
-    <a href="{% url 'solicitar_reserva' %}" class="botao-reservas">
-        Solicitar reserva
-    </a>
-    <a href="{% url 'listar_espacos' %}" class="botao-reservas">
-        {% if user.perfil == 'ADMINISTRADOR' %}Gerenciar espaços{% else %}Ver espaços{% endif %}
-    </a>
-    {% if user.perfil == 'ADMINISTRADOR' %}
-        <a href="{% url 'reservas_pendentes' %}" class="botao-gerenciar">
-            Gerenciar reservas
-        </a>
-        <a href="{% url 'listar_bloqueios' %}" class="botao-gerenciar">
-            Horários bloqueados
-        </a>
-    {% endif %}
+    <!-- Notificações -->
+    <section class="notificacoes">
+        <h2 class="titulo-notificacoes">
+            Notificações
 
-    <form method="post" action="{% url 'logout' %}">
+            <span class="contador-notificacoes">
+                {{ quantidade_notificacoes }}
+            </span>
+        </h2>
+
+        {% if notificacoes_nao_lidas %}
+            {% for notificacao in notificacoes_nao_lidas %}
+                <div class="notificacao">
+                    <p>{{ notificacao.mensagem }}</p>
+
+                    <small>
+                        {{ notificacao.data|date:"d/m/Y H:i" }}
+                    </small>
+                </div>
+            {% endfor %}
+        {% else %}
+            <p>Você não possui notificações não lidas.</p>
+        {% endif %}
+    </section>
+
+    <!-- Botões de navegação -->
+    <div class="botoes-navegacao">
+
+        <a href="{% url 'minhas_reservas' %}" class="botao-reservas">
+            Minhas reservas
+        </a>
+
+        <a href="{% url 'solicitar_reserva' %}" class="botao-reservas">
+            Solicitar reserva
+        </a>
+
+        <a href="{% url 'listar_espacos' %}" class="botao-reservas">
+            {% if user.perfil == 'ADMINISTRADOR' %}
+                Gerenciar espaços
+            {% else %}
+                Ver espaços
+            {% endif %}
+        </a>
+
+        {% if user.perfil == 'ADMINISTRADOR' %}
+
+            <a href="{% url 'reservas_pendentes' %}" class="botao-gerenciar">
+                Gerenciar reservas
+            </a>
+
+            <a href="{% url 'listar_bloqueios' %}" class="botao-gerenciar">
+                Horários bloqueados
+            </a>
+
+        {% endif %}
+
+    </div>
+
+    <!-- Sair -->
+    <form method="post" action="{% url 'logout' %}" class="form-sair">
         {% csrf_token %}
-        <button type="submit">Sair</button>
+        <button type="submit" class="botao-sair">
+            Sair
+        </button>
     </form>
+
 </div>
 </body>
 </html>

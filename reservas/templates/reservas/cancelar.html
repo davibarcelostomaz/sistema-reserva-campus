@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
@@ -6,6 +7,10 @@
     <title>Cancelar Reserva - Reserva Campus</title>
 
     <style>
+        * {
+            box-sizing: border-box;
+        }
+
         body {
             font-family: Arial, sans-serif;
             background: #f3f4f6;
@@ -35,8 +40,8 @@
 
         .card {
             background: #f9fafb;
-            border: 1px solid #e5e7eb;
-            border-radius: 10px;
+            border: 1px solid #000;
+            border-radius: 8px;
             padding: 15px 20px;
             margin: 20px 0;
             text-align: left;
@@ -55,14 +60,20 @@
         }
 
         .botao {
-            padding: 12px 20px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 42px;
+            padding: 10px 20px;
             background: #dc2626;
             color: white;
             text-decoration: none;
-            border: none;
+            border: 1px solid #000;
             border-radius: 5px;
             cursor: pointer;
             font-size: 14px;
+            font-weight: bold;
+            font-family: Arial, sans-serif;
         }
 
         .botao:hover {
@@ -70,11 +81,31 @@
         }
 
         .secundario {
-            background: #6b7280;
+            background: #e5e7eb;
+            color: #1f2937;
         }
 
         .secundario:hover {
-            background: #4b5563;
+            background: #d1d5db;
+        }
+
+        /* Remove o contorno azul dos botões */
+        .botao:focus {
+            outline: none;
+        }
+
+        @media (max-width: 500px) {
+            .container {
+                padding: 20px;
+            }
+
+            .botoes {
+                flex-direction: column;
+            }
+
+            .botao {
+                width: 100%;
+            }
         }
     </style>
 </head>
@@ -117,8 +148,7 @@
                 Sim, cancelar
             </button>
 
-            <a href="{% url 'inicio' %}"
-               class="botao secundario">
+            <a href="{% url 'inicio' %}" class="botao secundario">
                 Voltar
             </a>
         </div>

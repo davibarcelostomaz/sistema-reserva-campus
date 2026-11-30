@@ -7,6 +7,7 @@ from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse, HttpResponseForbidden
 
 from .forms import CadastroUsuarioForm
+from reservas.models import Notificacao
 
 
 def cadastro(request):
@@ -35,6 +36,7 @@ def cadastro(request):
         {'form': form}
     )
 
+
 @login_required
 def inicio(request):
     return render(
@@ -42,13 +44,11 @@ def inicio(request):
         'usuarios/inicio.html'
     )
 
+
 def perfis_permitidos(*perfis):
-
     def decorator(view_func):
-
         @wraps(view_func)
         def wrapper(request, *args, **kwargs):
-
             if request.user.perfil not in perfis:
                 return HttpResponseForbidden(
                     'Você não tem permissão para acessar esta página.'
@@ -59,6 +59,26 @@ def perfis_permitidos(*perfis):
         return login_required(wrapper)
 
     return decorator
+
+
+@login_required
+def inicio(request):
+    notificacoes_nao_lidas = Notificacao.objects.filter(
+        usuario=request.user,
+        lida=False
+    )
+
+    contexto = {
+        'notificacoes_nao_lidas': notificacoes_nao_lidas,
+        'quantidade_notificacoes': notificacoes_nao_lidas.count(),
+    }
+
+    return render(
+        request,
+        'usuarios/inicio.html',
+        contexto
+    )
+
 
 @perfis_permitidos('ADMINISTRADOR')
 def teste_administrador(request):

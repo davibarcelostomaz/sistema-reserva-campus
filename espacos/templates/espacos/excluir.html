@@ -7,6 +7,10 @@
     <title>Excluir Espaço - Reserva Campus</title>
 
     <style>
+        * {
+            box-sizing: border-box;
+        }
+
         body {
             font-family: Arial, sans-serif;
             background: #f3f4f6;
@@ -27,6 +31,8 @@
 
         h1 {
             color: #dc2626;
+            margin-top: 0;
+            margin-bottom: 20px;
         }
 
         p {
@@ -38,19 +44,25 @@
             display: flex;
             justify-content: center;
             gap: 12px;
-            margin-top: 25px;
+            margin-top: 30px;
             flex-wrap: wrap;
         }
 
         .botao {
-            padding: 12px 20px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 42px;
+            padding: 10px 20px;
             background: #dc2626;
             color: white;
             text-decoration: none;
-            border: none;
+            border: 1px solid #000;
             border-radius: 5px;
             cursor: pointer;
             font-size: 14px;
+            font-weight: bold;
+            font-family: Arial, sans-serif;
         }
 
         .botao:hover {
@@ -58,11 +70,30 @@
         }
 
         .secundario {
-            background: #6b7280;
+            background: #e5e7eb;
+            color: #1f2937;
         }
 
         .secundario:hover {
-            background: #4b5563;
+            background: #d1d5db;
+        }
+
+        @media (max-width: 500px) {
+            body {
+                padding: 25px 15px;
+            }
+
+            .container {
+                padding: 20px;
+            }
+
+            .botoes {
+                flex-direction: column;
+            }
+
+            .botao {
+                width: 100%;
+            }
         }
     </style>
 </head>

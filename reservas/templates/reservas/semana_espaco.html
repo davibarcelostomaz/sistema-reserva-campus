@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
@@ -14,112 +15,164 @@
             font-family: Arial, sans-serif;
             background: #f3f4f6;
             margin: 0;
-            padding: 40px 20px;
-            color: #333;
-            height: 100dvh;
-            display: flex;
-            flex-direction: column;
+            padding: 30px 20px;
+            color: #1f2937;
         }
 
         .container {
-            max-width: 1400px;
-            margin: auto;
+            max-width: 1600px;
+            margin: 0 auto;
             background: white;
             padding: 30px;
-            border-radius: 12px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
             width: 100%;
-            max-height: 100%;
-            display: flex;
-            flex-direction: column;
-            min-height: 0;
         }
 
         h1 {
-            color: #263b70;
+            color: #1f2937;
             margin-top: 0;
+            margin-bottom: 10px;
         }
 
+        h3 {
+            color: #4b5563;
+            margin-top: 0;
+            margin-bottom: 20px;
+        }
+
+        /* Navegação entre semanas */
         .navegacao {
             display: flex;
             justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
-            gap: 10px;
+            gap: 12px;
             margin: 25px 0;
         }
 
         .botao {
-            background: #263b70;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 42px;
+            padding: 10px 18px;
+            background: #2563eb;
             color: white;
-            padding: 10px 16px;
             text-decoration: none;
-            border-radius: 6px;
+            border: 1px solid #000;
+            border-radius: 5px;
+            font-size: 14px;
+            font-weight: bold;
+            text-align: center;
         }
 
         .botao:hover {
-            background: #192b55;
+            background: #1d4ed8;
         }
 
+        .botao:focus {
+            outline: none;
+        }
+
+        /* Legenda */
+        .legenda {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px 20px;
+            margin: 0 0 20px;
+            padding: 0;
+            list-style: none;
+            font-size: 14px;
+        }
+
+        .legenda li {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .legenda .amostra {
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+            border: 1px solid #000;
+            border-radius: 4px;
+        }
+
+        .amostra.livre {
+            background: #ecfdf3;
+        }
+
+        .amostra.ocupado {
+            background: #fde8e8;
+            border-left: 4px solid #c62828;
+        }
+
+        .amostra.pendente {
+            background: #fff7e0;
+            border: 1px dashed #d4a017;
+            border-left: 4px solid #d4a017;
+        }
+
+        .amostra.bloqueado {
+            background: repeating-linear-gradient(
+                45deg,
+                #e5e7eb,
+                #e5e7eb 3px,
+                #d1d5db 3px,
+                #d1d5db 6px
+            );
+        }
+
+        /* Calendário */
         .calendario-container {
-            min-height: 0;
-            overflow: auto;
-            flex: 1;
+            width: 100%;
+            overflow-x: auto;
+            overflow-y: visible;
+            border-radius: 5px;
         }
 
         .calendario {
             width: 100%;
-            min-width: 1000px;
+            min-width: 1100px;
             border-collapse: collapse;
             table-layout: fixed;
         }
 
         .calendario th,
         .calendario td {
-            border: 1px solid #ddd;
+            border: 1px solid #000;
             padding: 10px;
             text-align: center;
         }
 
         .calendario thead th {
-            background: #263b70;
+            background: #2563eb;
             color: white;
             position: sticky;
             top: 0;
             z-index: 1;
-        }
-
-        .calendario th:first-child {
-            width: 125px;
-        }
-
-        .calendario tbody th {
-            background: #f3f4f6;
+            height: 65px;
             font-size: 14px;
         }
 
+        .calendario th:first-child {
+            width: 110px;
+        }
+
+        .calendario tbody th {
+            background: #e5e7eb;
+            color: #1f2937;
+            font-size: 14px;
+            font-weight: bold;
+            vertical-align: middle;
+        }
+
         .calendario td {
-            height: 35px;
-            padding: 4px;
-            vertical-align: top;
-        }
-
-        .reserva {
-            border: 1px solid #ccc;
-            border-radius: 6px;
+            height: 75px;
             padding: 8px;
-            margin-bottom: 4px;
-            font-size: 13px;
-            overflow-wrap: anywhere;
-        }
-
-        .reserva:last-child {
-            margin-bottom: 0;
-        }
-
-        .reserva span {
-            display: block;
-            margin-top: 4px;
+            vertical-align: top;
         }
 
         /* Situação de cada horário */
@@ -146,28 +199,29 @@
             cursor: not-allowed;
         }
 
-        /* Horários que já passaram ficam esmaecidos */
+        /* Horários que já passaram */
         .calendario td.passado {
             opacity: 0.5;
         }
 
-        .bloqueio {
-            background: #374151;
-            color: #fff;
-            border-radius: 6px;
+        /* Reservas */
+        .reserva {
+            border: 1px solid #000;
+            border-radius: 5px;
             padding: 8px;
-            margin-bottom: 4px;
+            margin-bottom: 5px;
             font-size: 13px;
             overflow-wrap: anywhere;
+            text-align: left;
         }
 
-        .bloqueio span {
+        .reserva:last-child {
+            margin-bottom: 0;
+        }
+
+        .reserva span {
             display: block;
             margin-top: 4px;
-        }
-
-        .voltar {
-            margin-right: 20px;
         }
 
         .reserva.aprovada {
@@ -182,49 +236,112 @@
             border-left: 4px solid #d4a017;
         }
 
-        .legenda {
+        /* Bloqueios */
+        .bloqueio {
+            background: #374151;
+            color: white;
+            border: 1px solid #000;
+            border-radius: 5px;
+            padding: 8px;
+            margin-bottom: 5px;
+            font-size: 13px;
+            overflow-wrap: anywhere;
+            text-align: left;
+        }
+
+        .bloqueio span {
+            display: block;
+            margin-top: 4px;
+        }
+
+        /* Links inferiores */
+        .links-inferiores {
             display: flex;
             flex-wrap: wrap;
-            gap: 18px;
-            margin: 0 0 15px;
-            padding: 0;
-            list-style: none;
-            font-size: 14px;
+            gap: 12px;
+            margin-top: 25px;
         }
 
-        .legenda li {
-            display: flex;
+        .voltar {
+            display: inline-flex;
             align-items: center;
-            gap: 6px;
+            justify-content: center;
+            min-height: 42px;
+            padding: 10px 18px;
+            background: #e5e7eb;
+            color: #1f2937;
+            text-decoration: none;
+            border: 1px solid #000;
+            border-radius: 5px;
+            font-size: 14px;
+            font-weight: bold;
         }
 
-        .legenda .amostra {
-            width: 18px;
-            height: 18px;
-            border: 1px solid #bbb;
-            border-radius: 4px;
+        .voltar:hover {
+            background: #d1d5db;
         }
 
-        .amostra.livre { background: #ecfdf3; }
-        .amostra.ocupado { background: #fde8e8; border-left: 4px solid #c62828; }
-        .amostra.pendente { background: #fff7e0; border: 1px dashed #d4a017; border-left: 4px solid #d4a017; }
-        .amostra.bloqueado {
-            background: repeating-linear-gradient(45deg, #e5e7eb, #e5e7eb 3px, #d1d5db 3px, #d1d5db 6px);
+        .voltar:focus {
+            outline: none;
         }
 
+        .voltar.administrador {
+            background: #16a34a;
+            color: white;
+        }
+
+        .voltar.administrador:hover {
+            background: #15803d;
+        }
+
+        /* Texto acessível para leitores de tela */
         .sr-only {
             position: absolute;
             width: 1px;
             height: 1px;
+            padding: 0;
+            margin: -1px;
             overflow: hidden;
             clip: rect(0, 0, 0, 0);
             white-space: nowrap;
+            border: 0;
         }
 
-        .voltar {
-            display: inline-block;
-            margin-top: 20px;
-            color: #263b70;
+        /* Responsividade */
+        @media (max-width: 700px) {
+            body {
+                padding: 15px 10px;
+            }
+
+            .container {
+                padding: 18px;
+            }
+
+            .navegacao {
+                justify-content: center;
+            }
+
+            .navegacao strong {
+                width: 100%;
+                text-align: center;
+                order: -1;
+            }
+
+            .botao {
+                flex: 1;
+            }
+
+            .calendario {
+                min-width: 1050px;
+            }
+
+            .links-inferiores {
+                flex-direction: column;
+            }
+
+            .voltar {
+                width: 100%;
+            }
         }
     </style>
 </head>
@@ -293,7 +410,9 @@
                         {% for celula in linha.celulas %}
                             <td class="{{ celula.situacao }}{% if celula.passado %} passado{% endif %}"
                                 title="{{ celula.rotulo }}{% for bloqueio in celula.bloqueios %} - {{ bloqueio.motivo }}{% endfor %}">
+
                                 <span class="sr-only">{{ celula.rotulo }}</span>
+
                                 {% for bloqueio in celula.bloqueios %}
                                     <div class="bloqueio">
                                         <strong>
@@ -304,6 +423,7 @@
                                         <span>{{ bloqueio.motivo }}</span>
                                     </div>
                                 {% endfor %}
+
                                 {% for reserva in celula.reservas %}
                                     <div class="reserva {{ reserva.status|lower }}">
                                         <strong>
@@ -321,6 +441,7 @@
                                         </span>
                                     </div>
                                 {% endfor %}
+
                             </td>
                         {% endfor %}
                     </tr>
@@ -331,15 +452,20 @@
 
     </div>
 
-    <a class="voltar" href="{% url 'listar_espacos' %}">
-        ← Voltar para espaços
-    </a>
+    <div class="links-inferiores">
 
-    {% if user.perfil == 'ADMINISTRADOR' %}
-        <a class="voltar" href="{% url 'bloquear_horario' %}?espaco={{ espaco.id }}">
-            🔒 Bloquear horário neste espaço
+        <a class="voltar" href="{% url 'listar_espacos' %}">
+            ← Voltar para espaços
         </a>
-    {% endif %}
+
+        {% if user.perfil == 'ADMINISTRADOR' %}
+            <a class="voltar administrador"
+               href="{% url 'bloquear_horario' %}?espaco={{ espaco.id }}">
+                🔒 Bloquear horário neste espaço
+            </a>
+        {% endif %}
+
+    </div>
 
 </div>
 

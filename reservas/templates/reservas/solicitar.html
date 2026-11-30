@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
@@ -6,73 +7,126 @@
     <title>Solicitar Reserva - Reserva Campus</title>
 
     <style>
+        * {
+            box-sizing: border-box;
+        }
+
         body {
             font-family: Arial, sans-serif;
-            background-color: #f4f6f9;
+            background: #f3f4f6;
             margin: 0;
-            padding: 30px;
+            padding: 40px 20px;
+            color: #1f2937;
         }
 
+        /* Container principal */
         .container {
-            max-width: 520px;
-            margin: 40px auto;
-            padding: 30px;
             background: white;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 30px;
             border-radius: 10px;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
         }
 
+        /* Título */
         h1 {
+            color: #1f2937;
+            margin-top: 0;
+            margin-bottom: 25px;
             text-align: center;
-            color: #263445;
         }
 
+        /* Formulário */
         label {
             display: block;
             margin-top: 16px;
             margin-bottom: 6px;
             font-weight: bold;
+            color: #1f2937;
         }
 
-        input, select {
+        input,
+        select,
+        textarea {
             width: 100%;
             padding: 10px;
-            box-sizing: border-box;
-            border: 1px solid #ccc;
+            border: 1px solid #000;
             border-radius: 5px;
+            font-family: Arial, sans-serif;
+            font-size: 14px;
+            background: white;
+            color: #1f2937;
         }
 
+        input:focus,
+        select:focus,
+        textarea:focus {
+            outline: 2px solid #2563eb;
+            outline-offset: 1px;
+        }
+
+        /* Botão de solicitar */
         button {
+            display: block;
             width: 100%;
+            min-height: 48px;
             margin-top: 24px;
-            padding: 12px;
+            padding: 10px;
             background: #2563eb;
             color: white;
-            border: none;
+            border: 1px solid #000;
             border-radius: 5px;
             cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
         }
 
         button:hover {
             background: #1d4ed8;
         }
 
+        /* Erros */
         .erro {
             color: #b91c1c;
             font-size: 14px;
             margin-top: 6px;
         }
 
+        /* Botão voltar */
         .voltar {
-            display: block;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 48px;
+            margin-top: 12px;
+            padding: 10px;
+            background: #e5e7eb;
+            color: #374151;
+            border: 1px solid #000;
+            border-radius: 5px;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: bold;
             text-align: center;
-            margin-top: 18px;
+        }
+
+        .voltar:hover {
+            background: #d1d5db;
+        }
+
+        /* Responsividade */
+        @media (max-width: 500px) {
+            .container {
+                padding: 20px;
+            }
         }
     </style>
 </head>
 
 <body>
     <div class="container">
+
         <h1>Solicitar Reserva</h1>
 
         <form method="post">
@@ -94,12 +148,15 @@
                 <div class="erro">{{ error }}</div>
             {% endfor %}
 
-            <button type="submit">Solicitar reserva</button>
+            <button type="submit">
+                Solicitar reserva
+            </button>
         </form>
 
         <a class="voltar" href="{% url 'inicio' %}">
             Voltar para a página inicial
         </a>
+
     </div>
 </body>
 </html>

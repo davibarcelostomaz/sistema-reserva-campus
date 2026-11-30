@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
@@ -6,6 +7,10 @@
     <title>Cadastrar Espaço - Reserva Campus</title>
 
     <style>
+        * {
+            box-sizing: border-box;
+        }
+
         body {
             font-family: Arial, sans-serif;
             background: #f3f4f6;
@@ -50,25 +55,30 @@
         .campo textarea {
             width: 100%;
             padding: 12px;
-            border: 1px solid #d1d5db;
+            border: 1px solid #000;
             border-radius: 5px;
             font-family: Arial, sans-serif;
             font-size: 14px;
-            box-sizing: border-box;
             background: #fff;
         }
 
         .campo input:focus,
         .campo select:focus,
         .campo textarea:focus {
-            outline: none;
-            border-color: #dc2626;
-            box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.1);
+            outline: 2px solid #2563eb;
+            border-color: #2563eb;
         }
 
         .campo textarea {
             min-height: 90px;
             resize: vertical;
+        }
+
+        .campo small {
+            display: block;
+            color: #6b7280;
+            font-size: 12px;
+            margin-top: 6px;
         }
 
         .erro {
@@ -85,27 +95,51 @@
         }
 
         .botao {
-            display: inline-block;
-            padding: 12px 20px;
-            background: #dc2626;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 42px;
+            padding: 10px 20px;
+            background: #16a34a;
             color: white;
             text-decoration: none;
-            border: none;
+            border: 1px solid #000;
             border-radius: 5px;
             cursor: pointer;
             font-size: 14px;
+            font-weight: bold;
+            font-family: Arial, sans-serif;
         }
 
         .botao:hover {
-            background: #b91c1c;
+            background: #15803d;
         }
 
         .botao-secundario {
-            background: #6b7280;
+            background: #e5e7eb;
+            color: #1f2937;
         }
 
         .botao-secundario:hover {
-            background: #4b5563;
+            background: #d1d5db;
+        }
+
+        @media (max-width: 500px) {
+            body {
+                padding: 25px 15px;
+            }
+
+            .container {
+                padding: 20px;
+            }
+
+            .botoes {
+                flex-direction: column;
+            }
+
+            .botao {
+                width: 100%;
+            }
         }
     </style>
 </head>

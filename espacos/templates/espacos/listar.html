@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
@@ -6,6 +7,10 @@
     <title>Espaços - Reserva Campus</title>
 
     <style>
+        * {
+            box-sizing: border-box;
+        }
+
         body {
             font-family: Arial, sans-serif;
             background: #f3f4f6;
@@ -14,6 +19,7 @@
             color: #1f2937;
         }
 
+        /* Container principal */
         .container {
             background: white;
             max-width: 900px;
@@ -23,6 +29,7 @@
             box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
         }
 
+        /* Cabeçalho */
         .cabecalho {
             display: flex;
             justify-content: space-between;
@@ -40,18 +47,21 @@
         .descricao {
             color: #6b7280;
             margin: 0;
+            line-height: 1.5;
         }
 
+        /* Grade de espaços */
         .grade {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
             gap: 20px;
         }
 
+        /* Cartões */
         .card {
             background: #f9fafb;
-            border: 1px solid #e5e7eb;
-            border-radius: 10px;
+            border: 1px solid #000;
+            border-radius: 8px;
             padding: 20px;
             transition: 0.2s;
         }
@@ -72,32 +82,56 @@
             line-height: 1.5;
         }
 
+        /* Botões */
         .botao {
-            display: inline-block;
-            padding: 12px 20px;
-            background: #dc2626;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 42px;
+            padding: 10px 16px;
+            background: #16a34a;
             color: white;
             text-decoration: none;
-            border: none;
+            border: 1px solid #000;
             border-radius: 5px;
             cursor: pointer;
             font-size: 14px;
+            font-weight: bold;
+            text-align: center;
         }
 
         .botao:hover {
+            background: #15803d;
+        }
+
+        /* Botão cadastrar */
+        .botao-cadastrar {
+            background: #16a34a;
+        }
+
+        .botao-cadastrar:hover {
+            background: #15803d;
+        }
+
+        /* Botão calendário */
+        .botao-calendario {
+            background: #2563eb;
+        }
+
+        .botao-calendario:hover {
+            background: #1d4ed8;
+        }
+
+        /* Botão excluir */
+        .botao-excluir {
+            background: #dc2626;
+        }
+
+        .botao-excluir:hover {
             background: #b91c1c;
         }
 
-        .vazio {
-            text-align: center;
-            color: #6b7280;
-            padding: 40px 10px;
-        }
-
-        .rodape {
-            margin-top: 25px;
-        }
-
+        /* Ações dos cartões */
         .acoes {
             display: flex;
             flex-wrap: wrap;
@@ -105,34 +139,66 @@
             margin-top: 20px;
         }
 
-        .botao-excluir {
-            background: #6b7280;
+        /* Quando não existem espaços */
+        .vazio {
+            grid-column: 1 / -1;
+            text-align: center;
+            color: #6b7280;
+            padding: 35px 20px;
+            background: #f9fafb;
+            border: 1px solid #000;
+            border-radius: 8px;
         }
 
-        .botao-excluir:hover {
-            background: #4b5563;
+        .vazio h2 {
+            color: #1f2937;
         }
 
-        .botao-calendario {
-            background: #263b70;
-        }
-
-        .botao-calendario:hover {
-            background: #192b55;
+        /* Rodapé */
+        .rodape {
+            margin-top: 25px;
         }
 
         .botao-voltar {
-            display: inline-block;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 42px;
             padding: 10px 16px;
             background: #e5e7eb;
             color: #374151;
             text-decoration: none;
-            border-radius: 6px;
+            border: 1px solid #000;
+            border-radius: 5px;
             font-size: 14px;
+            font-weight: bold;
         }
 
         .botao-voltar:hover {
             background: #d1d5db;
+        }
+
+        /* Responsividade */
+        @media (max-width: 600px) {
+            body {
+                padding: 25px 15px;
+            }
+
+            .container {
+                padding: 20px;
+            }
+
+            .cabecalho {
+                align-items: stretch;
+            }
+
+            .botao-cadastrar {
+                width: 100%;
+            }
+
+            .acoes .botao {
+                flex: 1 1 auto;
+            }
         }
     </style>
 </head>
@@ -141,21 +207,25 @@
 
 <div class="container">
 
+    <!-- Cabeçalho -->
     <div class="cabecalho">
         <div>
             <h1>Espaços disponíveis</h1>
+
             <p class="descricao">
                 Confira os ambientes disponíveis no campus.
             </p>
         </div>
 
         {% if user.perfil == 'ADMINISTRADOR' %}
-            <a href="{% url 'cadastrar_espaco' %}" class="botao">
+            <a href="{% url 'cadastrar_espaco' %}"
+               class="botao botao-cadastrar">
                 + Cadastrar espaço
             </a>
         {% endif %}
     </div>
 
+    <!-- Grade de espaços -->
     <div class="grade">
 
         {% for espaco in espacos %}
@@ -212,6 +282,7 @@
 
             <div class="vazio">
                 <h2>Nenhum espaço cadastrado</h2>
+
                 <p>Os espaços cadastrados aparecerão aqui.</p>
             </div>
 
@@ -219,6 +290,7 @@
 
     </div>
 
+    <!-- Voltar ao início -->
     <div class="rodape">
         <a href="{% url 'inicio' %}" class="botao-voltar">
             ← Voltar ao início
