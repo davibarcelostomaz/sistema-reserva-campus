@@ -8,7 +8,7 @@ from datetime import date, datetime, time, timedelta
 from espacos.models import Espaco
 
 from .forms import BloqueioHorarioForm, SolicitacaoReservaForm
-from .models import BloqueioHorario, Reserva
+from .models import BloqueioHorario, Notificacao, Reserva
 from usuarios.views import perfis_permitidos
 
 
@@ -18,6 +18,22 @@ def _pagina_de_volta():
         return reverse('minhas_reservas')
     except NoReverseMatch:
         return reverse('inicio')
+
+
+def _notificar_solicitante(reserva):
+    status = {
+        Reserva.Status.APROVADA: 'aprovada',
+        Reserva.Status.RECUSADA: 'recusada',
+        Reserva.Status.CANCELADA: 'cancelada',
+    }[reserva.status]
+    Notificacao.objects.create(
+        usuario=reserva.usuario,
+        mensagem=(
+            f'Sua reserva do espaço {reserva.espaco.nome}, para '
+            f'{reserva.data:%d/%m/%Y} das {reserva.hora_inicio:%H:%M} '
+            f'às {reserva.hora_fim:%H:%M}, foi {status}.'
+        ),
+    )
 
 
 @login_required
@@ -39,6 +55,7 @@ def cancelar_reserva(request, id):
     if request.method == 'POST':
         reserva.status = Reserva.Status.CANCELADA
         reserva.save()
+        _notificar_solicitante(reserva)
         messages.success(request, 'Reserva cancelada com sucesso.')
         return redirect(_pagina_de_volta())
 
@@ -122,6 +139,7 @@ def aprovar_reserva(request, id):
 
     reserva.status = Reserva.Status.APROVADA
     reserva.save()
+    _notificar_solicitante(reserva)
 
     messages.success(request, 'Reserva aprovada com sucesso!')
     return redirect('reservas_pendentes')
@@ -141,6 +159,7 @@ def recusar_reserva(request, id):
 
     reserva.status = Reserva.Status.RECUSADA
     reserva.save()
+    _notificar_solicitante(reserva)
 
     messages.success(request, 'Reserva recusada com sucesso!')
     return redirect('reservas_pendentes')

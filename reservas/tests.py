@@ -6,7 +6,7 @@ from django.urls import reverse
 
 from espacos.models import Espaco
 from .forms import SolicitacaoReservaForm
-from .models import BloqueioHorario, Reserva
+from .models import BloqueioHorario, Notificacao, Reserva
 from .views import situacao_do_horario
 
 
@@ -167,6 +167,9 @@ class AnaliseECancelamentoTests(TestCase):
         self.client.post(f'/reservas/{reserva.id}/aprovar/')
         reserva.refresh_from_db()
         self.assertEqual(reserva.status, Reserva.Status.APROVADA)
+        notificacao = Notificacao.objects.get(usuario=self.aluno)
+        self.assertIn('foi aprovada', notificacao.mensagem)
+        self.assertFalse(notificacao.lida)
 
     def test_administrador_recusa_reserva(self):
         reserva = self.criar_reserva(self.aluno, time(10, 0), time(11, 0))
@@ -174,6 +177,8 @@ class AnaliseECancelamentoTests(TestCase):
         self.client.post(f'/reservas/{reserva.id}/recusar/')
         reserva.refresh_from_db()
         self.assertEqual(reserva.status, Reserva.Status.RECUSADA)
+        notificacao = Notificacao.objects.get(usuario=self.aluno)
+        self.assertIn('foi recusada', notificacao.mensagem)
 
     def test_aluno_nao_analisa_reservas(self):
         reserva = self.criar_reserva(self.aluno, time(10, 0), time(11, 0))
@@ -189,6 +194,8 @@ class AnaliseECancelamentoTests(TestCase):
         self.client.post(f'/reservas/{reserva.id}/cancelar/')
         reserva.refresh_from_db()
         self.assertEqual(reserva.status, Reserva.Status.CANCELADA)
+        notificacao = Notificacao.objects.get(usuario=self.aluno)
+        self.assertIn('foi cancelada', notificacao.mensagem)
 
     def test_nao_cancela_reserva_recusada(self):
         reserva = self.criar_reserva(
@@ -198,6 +205,7 @@ class AnaliseECancelamentoTests(TestCase):
         self.client.post(f'/reservas/{reserva.id}/cancelar/')
         reserva.refresh_from_db()
         self.assertEqual(reserva.status, Reserva.Status.RECUSADA)
+        self.assertFalse(Notificacao.objects.exists())
 
     def test_nao_cancela_reserva_de_outro_usuario(self):
         reserva = self.criar_reserva(self.professor, time(10, 0), time(11, 0))
