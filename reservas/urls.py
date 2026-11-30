@@ -16,6 +16,10 @@ urlpatterns = [
 
     path('bloqueios/<int:id>/remover/', views.remover_bloqueio, name='remover_bloqueio'),
 
+    path('notificacoes/lidas/', views.marcar_todas_notificacoes_lidas, name='marcar_todas_notificacoes_lidas'),
+
+    path('notificacoes/<int:id>/lida/', views.marcar_notificacao_lida, name='marcar_notificacao_lida'),
+
     path('<int:id>/aprovar/', views.aprovar_reserva, name='aprovar_reserva'),
 
     path('<int:id>/recusar/', views.recusar_reserva, name='recusar_reserva'),

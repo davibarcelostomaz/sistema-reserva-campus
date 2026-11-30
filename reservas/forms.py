@@ -1,6 +1,7 @@
 from datetime import date
 
 from django import forms
+from django.utils import timezone
 
 from .models import BloqueioHorario, Reserva
 
@@ -45,6 +46,19 @@ class SolicitacaoReservaForm(forms.ModelForm):
             self.add_error(
                 'data',
                 'Não é possível reservar uma data passada.'
+            )
+
+        # Impede reservas em horários de hoje que já passaram.
+        agora = timezone.localtime()
+        if (
+            data
+            and hora_inicio
+            and data == agora.date()
+            and hora_inicio <= agora.time()
+        ):
+            self.add_error(
+                'hora_inicio',
+                'Não é possível reservar um horário que já passou.'
             )
 
         # O horário final deve ser posterior ao inicial.

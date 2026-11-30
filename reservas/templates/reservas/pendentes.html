@@ -71,6 +71,11 @@
             border-radius: 7px;
         }
 
+        .mensagem.error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
         .reserva {
             background: white;
             padding: 25px;
@@ -217,7 +222,7 @@
 
     {% if messages %}
         {% for message in messages %}
-            <div class="mensagem">
+            <div class="mensagem {{ message.tags }}">
                 {{ message }}
             </div>
         {% endfor %}

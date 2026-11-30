@@ -397,3 +397,98 @@ class BloqueioHorarioTests(TestCase):
             403,
         )
         self.assertTrue(BloqueioHorario.objects.exists())
+
+
+class CorrecoesFinaisTests(TestCase):
+
+    def setUp(self):
+        Usuario = get_user_model()
+        self.admin = Usuario.objects.create_user(
+            'admin_teste', password='senha_teste_123',
+            perfil=Usuario.Perfil.ADMINISTRADOR,
+        )
+        self.aluno = Usuario.objects.create_user(
+            'aluno_teste', password='senha_teste_123',
+        )
+        self.outro = Usuario.objects.create_user(
+            'outro_teste', password='senha_teste_123',
+        )
+        self.espaco = Espaco.objects.create(
+            nome='Lab 2', tipo='Laboratório', capacidade=20, localizacao='Bloco C'
+        )
+        self.data = date.today() + timedelta(days=3)
+
+    def test_marca_notificacao_como_lida(self):
+        notificacao = Notificacao.objects.create(usuario=self.aluno, mensagem='Teste')
+        self.client.force_login(self.aluno)
+        self.client.post(reverse('marcar_notificacao_lida', args=[notificacao.id]))
+        notificacao.refresh_from_db()
+        self.assertTrue(notificacao.lida)
+        resposta = self.client.get(reverse('inicio'))
+        self.assertEqual(resposta.context['quantidade_notificacoes'], 0)
+
+    def test_marca_todas_notificacoes_como_lidas(self):
+        for i in range(3):
+            Notificacao.objects.create(usuario=self.aluno, mensagem=f'Teste {i}')
+        self.client.force_login(self.aluno)
+        self.client.post(reverse('marcar_todas_notificacoes_lidas'))
+        self.assertFalse(Notificacao.objects.filter(lida=False).exists())
+
+    def test_nao_marca_notificacao_de_outro_usuario(self):
+        notificacao = Notificacao.objects.create(usuario=self.outro, mensagem='Teste')
+        self.client.force_login(self.aluno)
+        self.client.post(reverse('marcar_notificacao_lida', args=[notificacao.id]))
+        notificacao.refresh_from_db()
+        self.assertFalse(notificacao.lida)
+
+    def test_get_nao_marca_notificacao(self):
+        notificacao = Notificacao.objects.create(usuario=self.aluno, mensagem='Teste')
+        self.client.force_login(self.aluno)
+        self.client.get(reverse('marcar_notificacao_lida', args=[notificacao.id]))
+        notificacao.refresh_from_db()
+        self.assertFalse(notificacao.lida)
+
+    def test_nao_aprova_reserva_em_horario_bloqueado(self):
+        reserva = Reserva.objects.create(
+            usuario=self.aluno, espaco=self.espaco, data=self.data,
+            hora_inicio=time(10, 0), hora_fim=time(11, 0),
+        )
+        BloqueioHorario.objects.create(
+            espaco=self.espaco, data=self.data,
+            hora_inicio=time(9, 30), hora_fim=time(12, 0), motivo='Evento',
+        )
+        self.client.force_login(self.admin)
+        self.client.post(reverse('aprovar_reserva', args=[reserva.id]))
+        reserva.refresh_from_db()
+        self.assertEqual(reserva.status, Reserva.Status.PENDENTE)
+        self.assertFalse(Notificacao.objects.exists())
+
+    def test_nao_aprova_reserva_que_ja_passou(self):
+        reserva = Reserva.objects.create(
+            usuario=self.aluno, espaco=self.espaco,
+            data=date.today() - timedelta(days=1),
+            hora_inicio=time(10, 0), hora_fim=time(11, 0),
+        )
+        self.client.force_login(self.admin)
+        self.client.post(reverse('aprovar_reserva', args=[reserva.id]))
+        reserva.refresh_from_db()
+        self.assertEqual(reserva.status, Reserva.Status.PENDENTE)
+
+    def test_nao_reserva_horario_de_hoje_que_ja_passou(self):
+        from unittest import mock
+        from datetime import datetime
+        from django.utils import timezone
+
+        agora = timezone.make_aware(datetime.combine(self.data, time(15, 0)))
+        with mock.patch('reservas.forms.timezone.localtime', return_value=agora):
+            passado = SolicitacaoReservaForm(data={
+                'espaco': self.espaco.id, 'data': self.data,
+                'hora_inicio': '14:00', 'hora_fim': '16:00',
+            })
+            futuro = SolicitacaoReservaForm(data={
+                'espaco': self.espaco.id, 'data': self.data,
+                'hora_inicio': '16:00', 'hora_fim': '17:00',
+            })
+            self.assertFalse(passado.is_valid())
+            self.assertIn('hora_inicio', passado.errors)
+            self.assertTrue(futuro.is_valid())
